@@ -1,0 +1,39 @@
+{
+  "string" : [ {
+    "name" : "module_desc",
+    "value" : "链接智能处理工具"
+  }, {
+    "name" : "EntryAbility_desc",
+    "value" : "链接补全和清理应用"
+  }, {
+    "name" : "EntryAbility_label",
+    "value" : "链接处理工具"
+  }, {
+    "name" : "pasteboard_permission_reason",
+    "value" : "用于读取和写入粘贴板内容，实现链接的快速粘贴和复制功能"
+  }, {
+    "name" : "defaultForm_label",
+    "value" : "form_label"
+  }, {
+    "name" : "defaultForm_desc",
+    "value" : "form_description"
+  }, {
+    "name" : "EntryFormAbility_desc",
+    "value" : "form_description"
+  }, {
+    "name" : "EntryFormAbility_label",
+    "value" : "form_label"
+  }, {
+    "name" : "widget_desc",
+    "value" : "This is a service widget."
+  }, {
+    "name" : "widget_display_name",
+    "value" : "widget"
+  }, {
+    "name" : "widget1_desc",
+    "value" : "This is a service widget."
+  }, {
+    "name" : "widget1_display_name",
+    "value" : "widget1"
+  } ]
+}

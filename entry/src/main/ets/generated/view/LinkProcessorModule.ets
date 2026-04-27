@@ -1,0 +1,299 @@
+/*
+* Copyright (c) 2024 Huawei Device Co., Ltd.
+* Licensed under the Apache License, Version 2.0 (the "License");
+* you may not use this file except in compliance with the License.
+* You may obtain a copy of the License at
+*
+*     http://www.apache.org/licenses/LICENSE-2.0
+*
+* Unless required by applicable law or agreed to in writing, software
+* distributed under the License is distributed on an "AS IS" BASIS,
+* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+* See the License for the specific language governing permissions and
+* limitations under the License.
+*/
+import { LinkProcessService } from '../service/LinkProcessService';
+import { promptAction } from '@kit.ArkUI';
+import pasteboard from '@ohos.pasteboard';
+import { CommonConstants } from '../common/CommonConstants';
+
+@Component
+export struct LinkProcessorModule {
+  @State inputText: string = '';
+  @State processedText: string = '';
+  @State processingSteps: string[] = [];
+  @State isProcessing: boolean = false;
+
+  // 处理链接补全
+  private completeLink(): void {
+    if (!this.inputText.trim()) {
+      promptAction.showToast({
+        message: '请输入需要补全的链接',
+        duration: 2000
+      });
+      return;
+    }
+
+    this.isProcessing = true;
+    this.processedText = LinkProcessService.completeLink(this.inputText);
+    this.processingSteps = ['链接补全完成'];
+    this.isProcessing = false;
+    
+    this.showResultToast();
+  }
+
+  // 处理链接清理
+  private cleanLink(): void {
+    if (!this.inputText.trim()) {
+      promptAction.showToast({
+        message: '请输入需要清理的链接',
+        duration: 2000
+      });
+      return;
+    }
+
+    this.isProcessing = true;
+    const result = LinkProcessService.smartProcess(this.inputText);
+    this.processedText = result.result;
+    this.processingSteps = result.steps;
+    this.isProcessing = false;
+    
+    this.showResultToast();
+  }
+
+  // 从粘贴板获取内容
+  private async pasteFromClipboard(): Promise<void> {
+    try {
+      const systemPasteboard = pasteboard.getSystemPasteboard();
+      const data = await systemPasteboard.getData();
+      if (data && data.hasMimeType(pasteboard.MIMETYPE_TEXT_PLAIN)) {
+        this.inputText = data.getPrimaryText();
+        promptAction.showToast({
+          message: '已从粘贴板获取内容',
+          duration: 1500
+        });
+      } else {
+        promptAction.showToast({
+          message: '粘贴板为空或内容不可读',
+          duration: 2000
+        });
+      }
+    } catch (error) {
+      promptAction.showToast({
+        message: '粘贴板访问失败',
+        duration: 2000
+      });
+    }
+  }
+
+  // 复制处理结果
+  private copyResult(): void {
+    if (!this.processedText) {
+      promptAction.showToast({
+        message: '没有可复制的内容',
+        duration: 2000
+      });
+      return;
+    }
+
+    try {
+      const systemPasteboard = pasteboard.getSystemPasteboard();
+      const pasteboardData = pasteboard.createData(pasteboard.MIMETYPE_TEXT_PLAIN, this.processedText);
+      systemPasteboard.setData(pasteboardData);
+      
+      promptAction.showToast({
+        message: '已复制到粘贴板',
+        duration: 1500
+      });
+    } catch (error) {
+      promptAction.showToast({
+        message: '复制失败',
+        duration: 2000
+      });
+    }
+  }
+
+  // 清空输入
+  private clearInput(): void {
+    this.inputText = '';
+    this.processedText = '';
+    this.processingSteps = [];
+  }
+
+  // 显示处理结果提示
+  private showResultToast(): void {
+    if (this.inputText === this.processedText) {
+      promptAction.showToast({
+        message: '链接无需处理',
+        duration: 2000
+      });
+    } else {
+      promptAction.showToast({
+        message: `处理完成，共执行${this.processingSteps.length}步操作`,
+        duration: 2500
+      });
+    }
+  }
+
+  build() {
+    Column() {
+      // 输入区域
+      Text('链接处理工具')
+        .fontSize($r('app.integer.subtitle_text_L'))
+        .fontWeight(FontWeight.Bold)
+        .fontColor($r('app.color.font_primary'))
+        .margin({ bottom: 12 })
+        .width('100%')
+        .textAlign(TextAlign.Start)
+
+      TextArea({ text: this.inputText, placeholder: '请粘贴或输入需要处理的链接...' })
+        .width('100%')
+        .height(120)
+        .fontSize(14)
+        .padding(12)
+        .backgroundColor($r('app.color.comp_background_primary'))
+        .borderRadius($r('sys.float.corner_radius_level8'))
+        .onChange((value: string) => {
+          this.inputText = value;
+        })
+        .margin({ bottom: 10 })
+
+      // 操作按钮区域
+      Row() {
+        Button('从粘贴板获取')
+          .layoutWeight(1)
+          .height(40)
+          .fontSize(12)
+          .backgroundColor($r('app.color.comp_background_secondary'))
+          .borderRadius($r('sys.float.corner_radius_level4'))
+          .onClick(() => this.pasteFromClipboard())
+          .margin({ right: 8 })
+
+        Button('清空')
+          .layoutWeight(1)
+          .height(40)
+          .fontSize(12)
+          .backgroundColor($r('app.color.comp_background_secondary'))
+          .borderRadius($r('sys.float.corner_radius_level4'))
+          .onClick(() => this.clearInput())
+          .margin({ right: 8 })
+      }
+      .width('100%')
+      .margin({ bottom: 16 })
+
+      // 处理按钮区域
+      Row() {
+        Button('链接补全')
+          .layoutWeight(1)
+          .height(48)
+          .fontSize(14)
+          .fontWeight(FontWeight.Medium)
+          .backgroundColor($r('app.color.font_emphasize'))
+          .borderRadius($r('sys.float.corner_radius_level6'))
+          .onClick(() => this.completeLink())
+          .margin({ right: 8 })
+
+        Button('链接清理')
+          .layoutWeight(1)
+          .height(48)
+          .fontSize(14)
+          .fontWeight(FontWeight.Medium)
+          .backgroundColor($r('app.color.font_primary'))
+          .borderRadius($r('sys.float.corner_radius_level6'))
+          .onClick(() => this.cleanLink())
+          .margin({ left: 8 })
+      }
+      .width('100%')
+      .margin({ bottom: 20 })
+
+      // 处理结果区域
+      if (this.processedText) {
+        Column() {
+          Text('处理结果')
+            .fontSize($r('app.integer.subtitle_text_M'))
+            .fontWeight(FontWeight.Medium)
+            .fontColor($r('app.color.font_primary'))
+            .margin({ bottom: 8 })
+            .width('100%')
+            .textAlign(TextAlign.Start)
+
+          Text(this.processedText)
+            .width('100%')
+            .fontSize(12)
+            .fontColor($r('app.color.font_secondary'))
+            .backgroundColor($r('app.color.comp_background_primary'))
+            .borderRadius($r('sys.float.corner_radius_level6'))
+            .padding(12)
+            .textOverflow({ overflow: TextOverflow.Ellipsis })
+            .maxLines(3)
+            .margin({ bottom: 12 })
+
+          // 处理步骤
+          if (this.processingSteps.length > 0) {
+            Text('处理步骤')
+              .fontSize(12)
+              .fontWeight(FontWeight.Medium)
+              .fontColor($r('app.color.font_secondary'))
+              .margin({ bottom: 6 })
+              .width('100%')
+              .textAlign(TextAlign.Start)
+
+            Column() {
+              ForEach(this.processingSteps, (step: string, index: number) => {
+                Row() {
+                  Text(`${index + 1}.`)
+                    .fontSize(11)
+                    .fontColor($r('app.color.font_tertiary'))
+                    .margin({ right: 6 })
+                  Text(step)
+                    .fontSize(11)
+                    .fontColor($r('app.color.font_tertiary'))
+                    .layoutWeight(1)
+                }
+                .width('100%')
+                .margin({ bottom: 4 })
+              })
+            }
+            .width('100%')
+            .margin({ bottom: 12 })
+          }
+
+          Button('复制结果')
+            .width('100%')
+            .height(40)
+            .fontSize(14)
+            .fontWeight(FontWeight.Medium)
+            .backgroundColor($r('app.color.font_emphasize'))
+            .borderRadius($r('sys.float.corner_radius_level6'))
+            .onClick(() => this.copyResult())
+        }
+        .width('100%')
+        .padding(16)
+        .backgroundColor($r('app.color.comp_background_secondary'))
+        .borderRadius($r('sys.float.corner_radius_level8'))
+        .margin({ top: 8 })
+      }
+
+      // 处理中状态
+      if (this.isProcessing) {
+        Row() {
+          Progress({ value: 0, total: 100, type: ProgressType.Ring })
+            .width(20)
+            .height(20)
+          Text('处理中...')
+            .fontSize(12)
+            .fontColor($r('app.color.font_secondary'))
+            .margin({ left: 8 })
+        }
+        .width('100%')
+        .justifyContent(FlexAlign.Center)
+        .margin({ top: 16 })
+      }
+    }
+    .width('92%')
+    .padding(16)
+    .backgroundColor($r('app.color.comp_background_primary'))
+    .borderRadius($r('sys.float.corner_radius_level8'))
+    .margin({ bottom: 16 })
+  }
+}
